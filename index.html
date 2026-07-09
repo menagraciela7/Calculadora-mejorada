@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Unificada</title>
+    <style>
+        .calculator-container { max-width: 400px; width: 100%; margin: 50px auto; font-family: Arial, sans-serif; }
+        #display { background-color: #333; color: #fff; border: none; height: 60px; width: 100%; box-sizing: border-box; text-align: right; padding: 0 15px; font-size: 1.8rem; margin-bottom: 10px; }
+        .grid-botones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        button { padding: 20px; font-size: 1.2rem; border: none; cursor: pointer; border-radius: 4px; }
+        .btn-number { background-color: #f1f1f1; color: #000; }
+        .btn-number:hover { background-color: #ddd; }
+        .btn-operator { background-color: #ff9800; color: #fff; }
+        .btn-operator:hover { background-color: #e68900; }
+        .btn-clear { background-color: #f44336; color: #fff; }
+        .btn-clear:hover { background-color: #da190b; }
+        .btn-equal { background-color: #4CAF50; color: #fff; grid-row: span 2; }
+        .btn-equal:hover { background-color: #388e3c; }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <input type="text" id="display" readonly>
+        <div class="grid-botones">
+            <button id="btn-clear" class="btn-clear">C</button>
+            <button class="btn-operator">/</button>
+            <button class="btn-operator">*</button>
+            <button class="btn-operator">-</button>
+            <button class="btn-number">7</button>
+            <button class="btn-number">8</button>
+            <button class="btn-number">9</button>
+            <button class="btn-operator">+</button>
+            <button class="btn-number">4</button>
+            <button class="btn-number">5</button>
+            <button class="btn-number">6</button>
+            <button id="btn-equal" class="btn-equal">=</button>
+            <button class="btn-number">1</button>
+            <button class="btn-number">2</button>
+            <button class="btn-number">3</button>
+            <button class="btn-number">0</button>
+        </div>
+    </div>
+
+    <!-- NOTA: Ya no es type="module" porque eliminamos la arquitectura de módulos para permitir ejecución local directa -->
+    <script>
+        // 1. SERVICIO MATEMÁTICO (Sin la palabra 'export')
+        const CalculatorService = {
+            evaluate(expression) {
+                const sanitizedExpression = expression.trim();
+                if (!sanitizedExpression) return '';
+                try {
+                    const secureCalculation = new Function(`return (${sanitizedExpression})`);
+                    const result = secureCalculation();
+                    if (result === Infinity || isNaN(result)) throw new Error();
+                    return Number(result.toFixed(8)).toString();
+                } catch {
+                    throw new Error('SyntaxError');
+                }
+            },
+            isOperator(char) {
+                return ['+', '-', '*', '/'].includes(char);
+            }
+        };
+
+        // 2. CONTROLADOR DE INTERFAZ
+        class UIController {
+            constructor() {
+                this.display = document.getElementById('display');
+                this.expression = '';
+            }
+            init() {
+                document.querySelectorAll('.btn-number').forEach(btn => {
+                    btn.addEventListener('click', () => this.handleNumber(btn.innerText.trim()));
+                });
+                document.querySelectorAll('.btn-operator').forEach(btn => {
+                    btn.addEventListener('click', () => this.handleOperator(btn.innerText.trim()));
+                });
+                document.getElementById('btn-clear')?.addEventListener('click', () => this.handleClear());
+                document.getElementById('btn-equal')?.addEventListener('click', () => this.handleCalculate());
+            }
+            handleNumber(number) {
+                this.expression += number;
+                this.updateDisplay();
+            }
+            handleOperator(operator) {
+                const lastChar = this.expression.slice(-1);
+                if (this.expression === '' && operator !== '-') return; 
+                if (CalculatorService.isOperator(lastChar)) {
+                    this.expression = this.expression.slice(0, -1) + operator;
+                } else {
+                    this.expression += operator;
+                }
+                this.updateDisplay();
+            }
+            handleClear() {
+                this.expression = '';
+                this.updateDisplay();
+            }
+            handleCalculate() {
+                if (!this.expression) return;
+                try {
+                    this.expression = CalculatorService.evaluate(this.expression);
+                    this.updateDisplay();
+                } catch {
+                    this.display.value = 'Error';
+                    this.expression = '';
+                }
+            }
+            updateDisplay() {
+                if (this.display) this.display.value = this.expression;
+            }
+        }
+
+        // 3. INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            const calculator = new UIController();
+            calculator.init();
+        });
+    </script>
+</body>
+</html>
